@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>iGCSE Physics Henley Regatta</title>
+    <style>
+        :root {
+            --river-blue: #74c0fc;
+            --grass-green: #51cf66;
+            --regatta-pink: #ff85a2;
+            --regatta-white: #ffffff;
+            --straw-hat: #fff3bf;
+            --panel-bg: #f8f9fa;
+            --text-dark: #212529;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #e7f5ff, #d0ebff);
+            margin: 0;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: var(--text-dark);
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+
+        #setup-menu {
+            background: white;
+            border: 6px double #228be6;
+            border-radius: 20px;
+            padding: 30px;
+            text-align: center;
+            max-width: 550px;
+            width: 100%;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.15);
+            margin-top: 20px;
+            box-sizing: border-box;
+        }
+
+        .menu-btn {
+            background: #228be6;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            padding: 16px 24px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 20px;
+            transition: transform 0.1s, background 0.2s;
+            box-shadow: 0 5px 15px rgba(34,139,230,0.3);
+        }
+        .menu-btn:active { transform: scale(0.98); }
+
+        .game-container {
+            display: none;
+            flex-direction: column;
+            gap: 15px;
+            max-width: 950px;
+            width: 100%;
+            margin-top: 5px;
+        }
+
+        .river-wrapper {
+            position: relative;
+            background-color: var(--grass-green);
+            border: 5px solid #1c7ed6;
+            border-radius: 16px;
+            padding: 15px 0;
+            box-shadow: 0 12px 28px rgba(0,0,0,0.15);
+            overflow: hidden;
+        }
+
+        canvas {
+            background-color: var(--river-blue);
+            display: block;
+            margin: 0 auto;
+            border-top: 4px dashed rgba(255,255,255,0.5);
+            border-bottom: 4px dashed rgba(255,255,255,0.5);
+            max-width: 100%;
+            height: auto;
+        }
+
+        .quiz-panel {
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+            text-align: center;
+            position: relative;
+            box-sizing: border-box;
+        }
+
+        .quiz-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px dashed #dee2e6;
+            padding-bottom: 12px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .turn-badge {
+            padding: 8px 18px;
+            border-radius: 25px;
+            font-weight: bold;
+            font-size: 15px;
+            color: white;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+
+        .timer-badge {
+            background: #ffec99;
+            color: #e8590c;
+            padding: 8px 16px;
+            border-radius: 25px;
+            font-weight: bold;
+            font-size: 15px;
+            border: 2px solid #ffe066;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-top: 15px;
+        }
+
+        @media (max-width: 650px) {
+            .options-grid { grid-template-columns: 1fr; }
+        }
+
+        .option-btn {
+            background: #ffffff;
+            border: 2px solid #dee2e6;
+            border-radius: 12px;
+            padding: 16px;
+            font-size: 16px;
+            font-weight: 600;
+            color: #343a40;
+            cursor: pointer;
+            transition: all 0.1s;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .option-btn:active {
+            background: #e7f5ff;
+            border-color: #228be6;
+            transform: scale(0.98);
+        }
+
+        .status-feed {
+            background: #f1f3f5;
+            padding: 12px;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: bold;
+            min-height: 22px;
+            color: #495057;
+            margin-top: 15px;
+            border-left: 5px solid #228be6;
+        }
+
+        .distance-tracker {
+            display: flex;
+            justify-content: space-around;
+            background: #343a40;
+            color: white;
+            padding: 10px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            font-weight: bold;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+
+<div id="setup-menu">
+    <h1 style="color: #1c7ed6; margin-top:0; font-size: 28px;">🚣 Henley Physics Regatta</h1>
+    <h3 style="color: #fab005; margin: -10px 0 20px 0;">iGCSE Physics Tricky 100 Championship</h3>
+    
+    <div style="text-align: left; background: #f8f9fa; padding: 18px; border-radius: 12px; font-size: 14px; line-height: 1.5; border-left: 5px solid var(--regatta-pink);">
+        <b>🌸 Race Rules & Dynamics:</b><br>
+        • <b>1 second answer</b> = Surge ahead <b>100 meters</b>!<br>
+        • <b>2 seconds answer</b> = Surge ahead <b>50 meters</b>! (Scales dynamically)<br>
+        • ❌ <b>Wrong Answer</b> = You "catch a crab" and <b>skip your next turn</b>!<br>
+        • ⏰ <b>10 Second Timeout</b> = Your boat **SINKS** and the other player wins instantly!<br>
+        • 🏁 First crew to row <b>2,000 meters</b> wins the Challenge Cup!
+    </div>
+    
+    <button class="menu-btn" onclick="initializeRegattaDeck()">Cast Off & Start Race! 🏁</button>
+</div>
+
+<div class="game-container" id="game-arena">
+    <div class="distance-tracker">
+        <span style="color: var(--regatta-pink);">🌸 Pink Boat: <span id="dist-p1">0</span> / 2000m</span>
+        <span style="color: #ced4da;">|</span>
+        <span style="color: #ffffff;">⚪ White Boat: <span id="dist-p2">0</span> / 2000m</span>
+    </div>
+
+    <div class="river-wrapper">
+        <canvas id="regattaCanvas" width="900" height="240"></canvas>
+    </div>
+
+    <div class="quiz-panel">
+        <div class="quiz-header">
+            <div id="turn-indicator" class="turn-badge" style="background-color: var(--regatta-pink);">PINK BOAT'S TURN</div>
+            <div id="timer-display" class="timer-badge">⏱️ Time: 0.0s</div>
+        </div>
+        <p id="question-text" style="font-size: 19px; font-weight: 700; margin: 10px 0; color: var(--text-dark); line-height: 1.4;"></p>
+        <div id="options-box" class="options-grid"></div>
+        <div id="feed-box" class="status-feed">Welcome to the Henley riverbanks! Crews are at the starting line...</div>
+    </div>
+</div>
+
+<script>
+    // Embedded array reflecting the parsed structure of iGCSE_Physics_Tricky_100.csv
+    const csvQuestionData = [
+        { q: "Which of the following is transferred by a wave without transferring matter?", a: ["Mass", "Energy", "Particles", "Atoms"], c: 2 },
+        { q: "What happens to the frequency of a wave as it passes from deep to shallow water?", a: ["Increases", "Decreases", "Stays the same", "Becomes zero"], c: 3 },
+        { q: "In a longitudinal wave, the areas of low pressure are called:", a: ["Peaks", "Troughs", "Compressions", "Rarefactions"], c: 4 },
+        { q: "Which property of a wave is independent of all other properties?", a: ["Speed", "Frequency", "Wavelength", "Amplitude"], c: 4 },
+        { q: "A wave has a frequency of 10 Hz. How many oscillations occur in 2 minutes?", a: ["10", "20", "600", "1200"], c: 4 },
+        { q: "Which type of wave cannot travel through a vacuum?", a: ["Radio", "Light", "Sound", "Microwaves"], c: 3 },
+        { q: "If the amplitude of a sound wave doubles, the loudness increases by a factor of:", a: ["2", "4", "8", "16"], c: 2 },
+        { q: "When light reflects off a plane mirror, the image is always:", a: ["Real and upright", "Virtual and inverted", "Virtual and upright", "Real and inverted"], c: 3 },
+        { q: "What is the angle of refraction if light enters a medium along the normal?", a: ["0 degrees", "45 degrees", "90 degrees", "The critical angle"], c: 1 },
+        { q: "As light enters a more optically dense medium, what happens to its wavelength?", a: ["Increases", "Decreases", "Stays the same", "Doubles"], c: 2 },
+        { q: "The critical angle for a medium is 45 degrees. What is its refractive index?", a: ["1.0", "1.41", "2.0", "0.71"], c: 2 },
+        { q: "Which electromagnetic wave has the highest frequency?", a: ["Radio waves", "Ultraviolet", "X-rays", "Gamma rays"], c: 4 },
+        { q: "What is a major danger associated with overexposure to microwave radiation?", a: ["Skin cancer", "Internal heating of body tissues", "Blindness", "Mutations"], c: 2 },
+        { q: "Which type of mirror is used as a rear-view mirror in vehicles to provide a wide field of view?", a: ["Plane", "Concave", "Convex", "Parabolic"], c: 3 },
+        { q: "Sound travels fastest in which of the following media?", a: ["Air", "Water", "Iron", "Vacuum"], c: 3 },
+        { q: "The human hearing range is approximately:", a: ["2 Hz - 200 Hz", "20 Hz - 20,000 Hz", "200 Hz - 200,000 Hz", "20 kHz - 2 MHz"], c: 2 },
+        { q: "Which wave phenomenon describes the spreading of waves as they pass through a narrow gap?", a: ["Reflection", "Refraction", "Diffraction", "Dispersion"], c: 3 },
+        { q: "What happens to the wavelength of light when it passes from air into glass?", a: ["Increases", "Decreases", "Remains unchanged", "Becomes zero"], c: 2 },
+        { q: "Which of the following colors of visible light is refracted the most by a glass prism?", a: ["Red", "Yellow", "Green", "Violet"], c: 4 },
+        { q: "Monochromatic light refers to light consisting of:", a: ["A single frequency", "Multiple colors", "White light", "Invisible wavelengths"], c: 1 },
+        { q: "What type of image is formed on the film/sensor of a camera?", a: ["Real and inverted", "Virtual and upright", "Real and upright", "Virtual and inverted"], c: 1 },
+        { q: "The power of a lens is measured in which unit?", a: ["Watts", "Metres", "Dioptres", "Radians"], c: 3 },
+        { q: "Which of the following is an example of a scalar quantity?", a: ["Velocity", "Acceleration", "Momentum", "Kinetic Energy"], c: 4 },
+        { q: "A car travels 100 meters in 5 seconds while accelerating uniformly from rest. What is its final speed?", a: ["20 m/s", "40 m/s", "10 m/s", "30 m/s"], c: 2 },
+        { q: "The gradient of a velocity-time graph represents:", a: ["Distance", "Displacement", "Acceleration", "Speed"], c: 3 },
+        { q: "The area under a speed-time graph represents:", a: ["Acceleration", "Velocity", "Distance travelled", "Time spent"], c: 3 },
+        { q: "An object is dropped from a cliff. Air resistance balances its weight. The object then:", a: ["Stops completely", "Slows down", "Accelerates faster", "Moves at a constant terminal velocity"], c: 4 },
+        { q: "Inertia is directly related to an object's:", a: ["Velocity", "Volume", "Mass", "Shape"], c: 3 },
+        { q: "According to Newton's Third Law, the action and reaction forces always act on:", a: ["The same object", "Different objects", "Objects at rest only", "Objects in a vacuum only"], c: 2 },
+        { q: "What is the weight of a 500g mass on Earth where g = 10 N/kg?", a: ["50 N", "5 N", "0.5 N", "5000 N"], c: 2 },
+        { q: "Centripetal force always acts:", a: ["Away from the center", "Tangential to the path", "Towards the center of the circular path", "Upwards"], c: 3 },
+        { q: "Which factor affects the thinking distance of a stopping car?", a: ["Brake wear", "Wet roads", "Tiredness of driver", "Mass of the vehicle"], c: 3 },
+        { q: "Momentum is calculated as the product of:", a: ["Force and Time", "Mass and Velocity", "Mass and Acceleration", "Force and Distance"], c: 2 },
+        { q: "The impulse experienced by an object is equal to its change in:", a: ["Kinetic Energy", "Velocity", "Momentum", "Acceleration"], c: 3 },
+        { q: "A force of 10 N acts on an object for 3 seconds. What is the impulse?", a: ["3.33 Ns", "30 Ns", "0.3 Ns", "13 Ns"], c: 2 },
+        { q: "In an elastic collision, which parameters are conserved?", a: ["Momentum only", "Kinetic Energy only", "Both Momentum and Kinetic Energy", "Neither Momentum nor Kinetic Energy"], c: 3 },
+        { q: "What is the unit of a moment of a force?", a: ["N", "N/m", "Nm", "J"], c: 3 },
+        { q: "For an object to be in equilibrium, the net force must be zero and:", a: ["Net work must be positive", "Total clockwise moments must equal total counter-clockwise moments", "Velocity must be maximum", "Mass must be balanced"], c: 2 },
+        { q: "The center of mass of a uniform lamina is located at:", a: ["Its top edge", "Its geometric center", "Outside the shape", "The bottom corner"], c: 2 },
+        { q: "Which stable state returns an object to its original position after a small tilt?", a: ["Unstable equilibrium", "Neutral equilibrium", "Stable equilibrium", "Metastable state"], c: 3 },
+        { q: "Hooke's Law is obeyed up to the:", a: ["Elastic limit", "Limit of proportionality", "Breaking point", "Yield point"], c: 2 },
+        { q: "A spring stretches by 4 cm under a load of 12 N. What is its spring constant?", a: ["3 N/cm", "0.33 N/cm", "48 N/cm", "8 N/cm"], c: 1 },
+        { q: "Pressure is defined as:", a: ["Force x Area", "Force / Area", "Mass / Volume", "Energy / Time"], c: 2 },
+        { q: "The pressure in a liquid increases with depth due to the increase in:", a: ["Temperature", "Volume", "Weight of the liquid column above", "Surface area"], c: 3 },
+        { q: "What is the atmospheric pressure at sea level roughly equal to?", a: ["100 Pa", "10,000 Pa", "100,000 Pa", "1,000,000 Pa"], c: 3 },
+        { q: "A hydraulic jack works on the principle that pressure applied to an enclosed fluid is transmitted:", a: ["Only downwards", "Diminished with distance", "Equally in all directions", "Only to the walls"], c: 3 },
+        { q: "A block of wood weighs 20 N. What is the buoyant force acting on it when it floats in water?", a: ["10 N", "20 N", "40 N", "0 N"], c: 2 },
+        { q: "Which energy resource is non-renewable?", a: ["Solar", "Wind", "Nuclear Fission", "Geothermal"], c: 3 },
+        { q: "What energy transformation occurs in a battery?", a: ["Electrical to Chemical", "Chemical to Electrical", "Thermal to Electrical", "Kinetic to Chemical"], c: 2 },
+        { q: "Chamber components of an atomic core create heat via splitting. Nuclear fission involves ______ a large nucleus.", a: ["Joining", "Splitting", "Melting", "Evaporating"], c: 2 },
+        { q: "A solar cell converts light energy directly into:", a: ["Thermal", "Electrical", "Chemical", "Nuclear"], c: 2 },
+        { q: "Work done is equal to:", a: ["Force / Distance", "Force x Distance", "Mass x Acceleration", "Power x Velocity"], c: 2 },
+        { q: "Gravitational Potential Energy (GPE) = mass x g x _______?", a: ["Velocity", "Time", "Height", "Density"], c: 3 },
+        { q: "What happens to the particles in a liquid during boiling?", a: ["They slow down", "They lose energy", "They gain enough energy to break bonds", "They turn into solids"], c: 3 },
+        { q: "Gas pressure at constant volume is ______ to absolute temperature.", a: ["Inversely proportional", "Unrelated", "Directly proportional", "Equal"], c: 3 },
+        { q: "An object floats if its density is:", a: ["Greater than water", "Less than water", "Equal to 10 kg/m3", "Negative"], c: 2 },
+        { q: "The unit of density is often:", a: ["kg/m", "kg/m^2", "kg/m^3", "g/cm"], c: 3 },
+        { q: "Thermal energy always flows from:", a: ["Cold to Hot", "Hot to Cold", "High to Low density", "Large to Small objects"], c: 2 },
+        { q: "A good emitter of thermal radiation is also a good:", a: ["Absorber", "Reflector", "Insulator", "Conductor"], c: 1 },
+        { q: "What is the speed of light in a vacuum?", a: ["3,000 m/s", "300,000 m/s", "3,000,000 m/s", "300,000,000 m/s"], c: 4 }
+    ];
+
+    let gameDeck = [];
+    let deckPointer = 0;
+    
+    // Distances (Goal is 2,000 meters)
+    let metrics = { p1: 0, p2: 0 };
+    
+    // Turn tracking and dynamic skips
+    let activePlayer = 1; // 1 = Pink, 2 = White
+    let skipStates = { p1: false, p2: false };
+    let crabTimerStates = { p1: 0, p2: 0 }; // Used to draw 'caught a crab' visually
+
+    let timeSpent = 0;
+    let clockInterval = null;
+    let interactiveActive = false;
+
+    const canvas = document.getElementById('regattaCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // Generate cute spectators along the upper and lower banks
+    const crowdList = [];
+    for(let pos = 30; pos < 880; pos += 35) {
+        crowdList.push({ x: pos + (Math.random()*8 - 4), y: 14, flipColor: Math.random() > 0.5 });
+        crowdList.push({ x: pos + (Math.random()*8 - 4), y: 226, flipColor: Math.random() > 0.5 });
+    }
+
+    function initializeRegattaDeck() {
+        // Shuffle the deck completely
+        gameDeck = [...csvQuestionData].sort(() => Math.random() - 0.5);
+        deckPointer = 0;
+        
+        metrics = { p1: 0, p2: 0 };
+        skipStates = { p1: false, p2: false };
+        crabTimerStates = { p1: 0, p2: 0 };
+        activePlayer = 1;
+
+        document.getElementById('setup-menu').style.display = "none";
+        document.getElementById('game-arena').style.display = "flex";
+        
+        updateStatsPanel();
+        renderSceneGraphics();
+        nextTurnEngine();
+    }
+
+    function nextTurnEngine() {
+        // Check if current player needs to skip because they caught a crab
+        if (activePlayer === 1 && skipStates.p1) {
+            skipStates.p1 = false; // Reset skip
+            document.getElementById('feed-box').innerText = "🦀 Player 1 (Pink) caught a crab last turn! Skipping turn...";
+            document.getElementById('feed-box').style.color = "#d9480f";
+            activePlayer = 2;
+            setTimeout(nextTurnEngine, 2000);
+            return;
+        }
+        if (activePlayer === 2 && skipStates.p2) {
+            skipStates.p2 = false; // Reset skip
+            document.getElementById('feed-box').innerText = "🦀 Player 2 (White) caught a crab last turn! Skipping turn...";
+            document.getElementById('feed-box').style.color = "#d9480f";
+            activePlayer = 1;
+            setTimeout(nextTurnEngine, 2000);
+            return;
+        }
+
+        interactiveActive = true;
+        
+        // Update Turn Badges
+        const indicator = document.getElementById('turn-indicator');
+        if (activePlayer === 1) {
+            indicator.innerText = "🌸 PINK BOAT'S TURN";
+            indicator.style.backgroundColor = "var(--regatta-pink)";
+            indicator.style.color = "white";
+        } else {
+            indicator.innerText = "⚪ WHITE BOAT'S TURN";
+            indicator.style.backgroundColor = "#e2e8f0";
+            indicator.style.color = "#1a1b1e";
+        }
+
+        // Get current item from shuffled array loop
+        let item = gameDeck[deckPointer % gameDeck.length];
+        document.getElementById('question-text').innerText = item.q;
+
+        // Populate options grid
+        let box = document.getElementById('options-box');
+        box.innerHTML = "";
+        
+        item.a.forEach((choice, index) => {
+            let choiceNumber = index + 1;
+            let btn = document.createElement('button');
+            btn.className = "option-btn";
+            btn.innerText = choice;
+            // Native mobile click delay workaround using onclick
+            btn.onclick = () => registerClickAnswer(choiceNumber, item.c);
+            box.appendChild(btn);
+        });
+
+        // Start countdown timer
+        timeSpent = 0;
+        document.getElementById('timer-display').innerText = "⏱️ Time: 0.0s";
+        clearInterval(clockInterval);
+
+        clockInterval = setInterval(() => {
+            timeSpent += 0.1;
+            document.getElementById('timer-display').innerText = `⏱️ Time: ${timeSpent.toFixed(1)}s`;
+            
+            // Critical 10 seconds SINK limit rule
+            if (timeSpent >= 10.0) {
+                clearInterval(clockInterval);
+                interactiveActive = false;
+                triggerSunkCollapse();
+            }
+        }, 100);
+    }
+
+    function registerClickAnswer(selectedNum, correctNum) {
+        if (!interactiveActive) return;
+        interactiveActive = false;
+        clearInterval(clockInterval);
+
+        let currentLabel = (activePlayer === 1) ? 'p1' : 'p2';
+        let opponentLabel = (activePlayer === 1) ? 'p2' : 'p1';
+        let currentBoatName = (activePlayer === 1) ? "Pink Boat" : "White Boat";
+        let statusEl = document.getElementById('feed-box');
+
+        if (selectedNum === correctNum) {
+            // Formula logic setup: 
+            // 1.0 second = 100 meters. 2.0 seconds = 50 meters. 
+            // Equation yields: distance = 100 / time.
+            let distanceGained = Math.round(100 / timeSpent);
+            
+            // Limit logical caps to avoid dividing by close to zero errors
+            if (distanceGained > 150) distanceGained = 150; 
+            if (distanceGained < 1) distanceGained = 1;
+
+            metrics[currentLabel] += distanceGained;
+            if (metrics[currentLabel] > 2000) metrics[currentLabel] = 2000;
+
+            statusEl.innerText = `✨ Correct in ${timeSpent.toFixed(2)}s! ${currentBoatName} surged forward ${distanceGained} meters!`;
+            statusEl.style.color = "#2b8a3e";
+        } else {
+            // Caught a crab logic trigger
+            skipStates[currentLabel] = true; 
+            crabTimerStates[currentLabel] = 25; // Trigger animation render frames
+            statusEl.innerText = `🦀 Wrong! "${currentBoatName} has caught a crab!" Next turn skipped!`;
+            statusEl.style.color = "#c92a2a";
+        }
+
+        deckPointer++;
+        updateStatsPanel();
+        renderSceneGraphics();
+
+        // Check Winner state conditions
+        if (metrics.p1 >= 2000 || metrics.p2 >= 2000) {
+            setTimeout(declareRegattaWinner, 1500);
+            return;
+        }
+
+        // Cycle active turn loop
+        setTimeout(() => {
+            activePlayer = (activePlayer === 1) ? 2 : 1;
+            nextTurnEngine();
+        }, 2200);
+    }
+
+    function triggerSunkCollapse() {
+        let loserName = (activePlayer === 1) ? "Pink Boat (Player 1)" : "White Boat (Player 2)";
+        let winnerName = (activePlayer === 1) ? "White Boat (Player 2)" : "Pink Boat (Player 1)";
+        
+        alert(`🚨 TIMEOUT DETECTED!\n\nYour boat spent longer than 10 seconds processing parameters... Your boat has SUNK! 🌊🚢\n\n${winnerName} wins the regatta match automatically!`);
+        resetToMainScreen();
+    }
+
+    function declareRegattaWinner() {
+        let finalTitle = (metrics.p1 >= 2000) ? "🌸 Pink Boat (Player 1)" : "⚪ White Boat (Player 2)";
+        alert(`🏁 FINISH LINE REACHED!\n\nCongratulations to ${finalTitle} for winning the Henley iGCSE Physics Grand Challenge Cup! 🏆🎓`);
+        resetToMainScreen();
+    }
+
+    function resetToMainScreen() {
+        document.getElementById('setup-menu').style.display = "block";
+        document.getElementById('game-arena').style.display = "none";
+        clearInterval(clockInterval);
+    }
+
+    function updateStatsPanel() {
+        document.getElementById('dist-p1').innerText = metrics.p1;
+        document.getElementById('dist-p2').innerText = metrics.p2;
+    }
+
+    function renderSceneGraphics() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // 1. Draw River Finish line markers
+        ctx.fillStyle = "rgba(255,255,255,0.3)";
+        ctx.fillRect(0, canvas.height/2 - 2, canvas.width, 4);
+
+        // Checkered visual grid finish line at the far right
+        let finishX = 820;
+        ctx.fillStyle = "#fa5252";
+        ctx.fillRect(finishX, 24, 12, canvas.height - 48);
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 10px sans-serif";
+        ctx.fillText("FINISH", finishX - 1, 126);
+
+        // 2. Render Cutesy Henley Spectators 👒👗
+        crowdList.forEach(person => {
+            // Draw Straw Hat Brim
+            ctx.fillStyle = "var(--straw-hat)";
+            ctx.beginPath();
+            ctx.arc(person.x, person.y, 8, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Hat Crown ribbon strip decoration
+            ctx.fillStyle = person.flipColor ? "#e64980" : "#228be6";
+            ctx.fillRect(person.x - 5, person.y - 3, 10, 3);
+
+            // Striped Blazer outlines
+            ctx.fillStyle = "rgba(255,255,255,0.8)";
+            let blazerY = (person.y < 50) ? person.y + 8 : person.y - 15;
+            ctx.fillRect(person.x - 7, blazerY, 14, 7);
+            
+            ctx.fillStyle = person.flipColor ? "var(--regatta-pink)" : "#339af0";
+            ctx.fillRect(person.x - 6, blazerY, 3, 7);
+            ctx.fillRect(person.x + 3, blazerY, 3, 7);
+        });
+
+        // 3. Draw Player Shells scaled linearly to the 2000m target mark
+        // Maximum map reach path is set from x=40 up to x=810
+        let startPixelX = 40;
+        let endPixelX = 740;
+        let scaleRange = endPixelX - startPixelX;
+
+        let p1PixelX = startPixelX + ((metrics.p1 / 2000) * scaleRange);
+        let p2PixelX = startPixelX + ((metrics.p2 / 2000) * scaleRange);
+
+        // Draw Lane 1: Pink Boat
+        drawRowingShell(p1PixelX, 70, "var(--regatta-pink)", "Pink Crew", crabTimerStates.p1 > 0);
+        // Draw Lane 2: White Boat
+        drawRowingShell(p2PixelX, 170, "var(--regatta-white)", "White Crew", crabTimerStates.p2 > 0);
+
+        // Age out visual penalty frame filters
+        if (crabTimerStates.p1 > 0) crabTimerStates.p1--;
+        if (crabTimerStates.p2 > 0) crabTimerStates.p2--;
+    }
+
+    function drawRowingShell(x, y, color, title, isCrabbing) {
+        // Render Oar Spreads
+        ctx.strokeStyle = "#e599f7";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        if (isCrabbing) {
+            // Draw messy broken oars if they caught a crab 🦀
+            ctx.moveTo(x + 20, y); ctx.lineTo(x - 5, y - 10);
+            ctx.moveTo(x + 35, y); ctx.lineTo(x + 50, y + 25);
+        } else {
+            // Perfect synchronized rowing format
+            ctx.moveTo(x + 20, y); ctx.lineTo(x + 5, y - 24);
+            ctx.moveTo(x + 20, y); ctx.lineTo(x + 5, y + 24);
+            ctx.moveTo(x + 45, y); ctx.lineTo(x + 30, y - 24);
+            ctx.moveTo(x + 45, y); ctx.lineTo(x + 30, y + 24);
+        }
+        ctx.stroke();
+
+        // Render Shell Hull Body
+        ctx.fillStyle = color;
+        ctx.strokeStyle = "#495057";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + 15, y - 6);
+        ctx.lineTo(x + 75, y - 5);
+        ctx.lineTo(x + 95, y); // Bow tip vector point
+        ctx.lineTo(x + 75, y + 5);
+        ctx.lineTo(x + 15, y + 6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Cute Little Rowers inside the shell boat structure
+        ctx.fillStyle = "#212529";
+        ctx.beginPath();
+        ctx.arc(x + 30, y, 4, 0, Math.PI * 2);
+        ctx.arc(x + 50, y, 4, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Text Tags & Warnings flags
+        ctx.fillStyle = "#212529";
+        ctx.font = "bold 11px sans-serif";
+        if (isCrabbing) {
+            ctx.fillStyle = "#fa5252";
+            ctx.fillText("🦀 CRABBED!", x, y - 12);
+        } else {
+            ctx.fillText(title, x, y - 12);
+        }
+    }
+
+    // Auto-refresh layout grid on structural canvas load
+    window.onload = () => { renderSceneGraphics(); };
+</script>
+
+</body>
+</html>
