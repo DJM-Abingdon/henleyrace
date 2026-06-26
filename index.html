@@ -42,6 +42,32 @@
             box-sizing: border-box;
         }
 
+        .distance-selector {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin: 15px 0;
+        }
+
+        .dist-btn {
+            background: #e2e8f0;
+            border: 2px solid #cbd5e1;
+            padding: 10px 16px;
+            font-size: 15px;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            flex: 1;
+            transition: all 0.2s;
+        }
+
+        .dist-btn.selected {
+            background: #228be6;
+            color: white;
+            border-color: #1c7ed6;
+            box-shadow: 0 4px 10px rgba(34,139,230,0.3);
+        }
+
         .menu-btn {
             background: #228be6;
             color: white;
@@ -52,7 +78,7 @@
             font-weight: bold;
             cursor: pointer;
             width: 100%;
-            margin-top: 20px;
+            margin-top: 10px;
             transition: transform 0.1s, background 0.2s;
             box-shadow: 0 5px 15px rgba(34,139,230,0.3);
         }
@@ -65,6 +91,35 @@
             max-width: 950px;
             width: 100%;
             margin-top: 5px;
+            position: relative;
+        }
+
+        #intermission-overlay {
+            display: none;
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(33, 37, 41, 0.94);
+            z-index: 100;
+            border-radius: 16px;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            text-align: center;
+        }
+
+        .countdown-num {
+            font-size: 80px;
+            font-weight: 900;
+            margin: 10px 0;
+            color: #fab005;
+            text-shadow: 0 4px 15px rgba(0,0,0,0.5);
+            animation: pulsePop 0.5s ease-out;
+        }
+
+        @keyframes pulsePop {
+            0% { transform: scale(0.4); opacity: 0; }
+            100% { transform: scale(1.2); opacity: 1; }
         }
 
         .river-wrapper {
@@ -95,6 +150,7 @@
             text-align: center;
             position: relative;
             box-sizing: border-box;
+            min-height: 250px;
         }
 
         .quiz-header {
@@ -174,11 +230,11 @@
             justify-content: space-around;
             background: #343a40;
             color: white;
-            padding: 10px;
+            padding: 12px;
             border-radius: 10px;
             margin-bottom: 10px;
             font-weight: bold;
-            font-size: 14px;
+            font-size: 15px;
         }
     </style>
 </head>
@@ -186,25 +242,38 @@
 
 <div id="setup-menu">
     <h1 style="color: #1c7ed6; margin-top:0; font-size: 28px;">🚣 Henley Physics Regatta</h1>
-    <h3 style="color: #fab005; margin: -10px 0 20px 0;">iGCSE Physics Tricky 100 Championship</h3>
+    <h3 style="color: #fab005; margin: -10px 0 15px 0;">iGCSE Physics Tricky 100 Championship</h3>
     
-    <div style="text-align: left; background: #f8f9fa; padding: 18px; border-radius: 12px; font-size: 14px; line-height: 1.5; border-left: 5px solid var(--regatta-pink);">
-        <b>🌸 Race Rules & Dynamics:</b><br>
-        • <b>1 second answer</b> = Surge ahead <b>100 meters</b>!<br>
-        • <b>2 seconds answer</b> = Surge ahead <b>50 meters</b>! (Scales dynamically)<br>
-        • ❌ <b>Wrong Answer</b> = You "catch a crab" and <b>skip your next turn</b>!<br>
-        • ⏰ <b>10 Second Timeout</b> = Your boat **SINKS** and the other player wins instantly!<br>
-        • 🏁 First crew to row <b>2,000 meters</b> wins the Challenge Cup!
+    <label style="font-weight: bold; color: #495057; font-size: 15px;">🏁 SELECT RACE DISTANCE:</label>
+    <div class="distance-selector">
+        <button class="dist-btn" onclick="selectDistance(500, this)">500m</button>
+        <button class="dist-btn" onclick="selectDistance(1000, this)">1000m</button>
+        <button class="dist-btn selected" onclick="selectDistance(2000, this)">2000m</button>
+    </div>
+
+    <div style="text-align: left; background: #f8f9fa; padding: 15px; border-radius: 12px; font-size: 13px; line-height: 1.5; border-left: 5px solid var(--regatta-pink); margin-bottom: 15px;">
+        <b>⚡ Race Dynamics & Streaks:</b><br>
+        • Unique questions loaded per turn. 3-2-1 countdown switches between players.<br>
+        • <b>1.0s answer</b> = 100m | <b>2.0s answer</b> = 50m (scales dynamically).<br>
+        • 🔥 <b>Streak Bonus:</b> Get 3 correct answers in a row for a <b>+5% speed boost</b>, 4 in a row for <b>+10%</b>, etc.<br>
+        • ❌ <b>Wrong Answer:</b> "Catch a crab", lose your streak, and skip a turn!<br>
+        • ⏰ <b>10s Threshold:</b> Boat <b>SINKS</b> and opponent instantly wins!
     </div>
     
     <button class="menu-btn" onclick="initializeRegattaDeck()">Cast Off & Start Race! 🏁</button>
 </div>
 
 <div class="game-container" id="game-arena">
+    <div id="intermission-overlay">
+        <h2 id="countdown-title" style="margin: 0; text-transform: uppercase; letter-spacing: 2px;">Next Up: Pink Crew</h2>
+        <div id="countdown-visual" class="countdown-num">3</div>
+        <p id="countdown-subtext" style="color: #fab005; font-weight: bold; font-size: 18px; margin: 5px 0 0 0;"></p>
+    </div>
+
     <div class="distance-tracker">
-        <span style="color: var(--regatta-pink);">🌸 Pink Boat: <span id="dist-p1">0</span> / 2000m</span>
+        <span style="color: var(--regatta-pink);">🌸 Pink Boat: <span id="dist-p1">0</span> / <span class="target-display">2000</span>m <span id="streak-p1" style="color:#ffec99; font-size:12px;"></span></span>
         <span style="color: #ced4da;">|</span>
-        <span style="color: #ffffff;">⚪ White Boat: <span id="dist-p2">0</span> / 2000m</span>
+        <span style="color: #ffffff;">⚪ White Boat: <span id="dist-p2">0</span> / <span class="target-display">2000</span>m <span id="streak-p2" style="color:#ffec99; font-size:12px;"></span></span>
     </div>
 
     <div class="river-wrapper">
@@ -223,7 +292,6 @@
 </div>
 
 <script>
-    // Embedded array reflecting the parsed structure of iGCSE_Physics_Tricky_100.csv
     const csvQuestionData = [
         { q: "Which of the following is transferred by a wave without transferring matter?", a: ["Mass", "Energy", "Particles", "Atoms"], c: 2 },
         { q: "What happens to the frequency of a wave as it passes from deep to shallow water?", a: ["Increases", "Decreases", "Stays the same", "Becomes zero"], c: 3 },
@@ -274,7 +342,7 @@
         { q: "A block of wood weighs 20 N. What is the buoyant force acting on it when it floats in water?", a: ["10 N", "20 N", "40 N", "0 N"], c: 2 },
         { q: "Which energy resource is non-renewable?", a: ["Solar", "Wind", "Nuclear Fission", "Geothermal"], c: 3 },
         { q: "What energy transformation occurs in a battery?", a: ["Electrical to Chemical", "Chemical to Electrical", "Thermal to Electrical", "Kinetic to Chemical"], c: 2 },
-        { q: "Chamber components of an atomic core create heat via splitting. Nuclear fission involves ______ a large nucleus.", a: ["Joining", "Splitting", "Melting", "Evaporating"], c: 2 },
+        { q: "Nuclear fission involves ______ a large nucleus.", a: ["Joining", "Splitting", "Melting", "Evaporating"], c: 2 },
         { q: "A solar cell converts light energy directly into:", a: ["Thermal", "Electrical", "Chemical", "Nuclear"], c: 2 },
         { q: "Work done is equal to:", a: ["Force / Distance", "Force x Distance", "Mass x Acceleration", "Power x Velocity"], c: 2 },
         { q: "Gravitational Potential Energy (GPE) = mass x g x _______?", a: ["Velocity", "Time", "Height", "Density"], c: 3 },
@@ -290,13 +358,13 @@
     let gameDeck = [];
     let deckPointer = 0;
     
-    // Distances (Goal is 2,000 meters)
+    let raceTargetDistance = 2000;
     let metrics = { p1: 0, p2: 0 };
+    let winStreaks = { p1: 0, p2: 0 }; // Continuous answer streaks tracker
     
-    // Turn tracking and dynamic skips
-    let activePlayer = 1; // 1 = Pink, 2 = White
+    let activePlayer = 1; 
     let skipStates = { p1: false, p2: false };
-    let crabTimerStates = { p1: 0, p2: 0 }; // Used to draw 'caught a crab' visually
+    let crabTimerStates = { p1: 0, p2: 0 }; 
 
     let timeSpent = 0;
     let clockInterval = null;
@@ -305,19 +373,26 @@
     const canvas = document.getElementById('regattaCanvas');
     const ctx = canvas.getContext('2d');
 
-    // Generate cute spectators along the upper and lower banks
     const crowdList = [];
     for(let pos = 30; pos < 880; pos += 35) {
         crowdList.push({ x: pos + (Math.random()*8 - 4), y: 14, flipColor: Math.random() > 0.5 });
         crowdList.push({ x: pos + (Math.random()*8 - 4), y: 226, flipColor: Math.random() > 0.5 });
     }
 
+    function selectDistance(meters, btnElement) {
+        raceTargetDistance = meters;
+        document.querySelectorAll('.dist-btn').forEach(b => b.classList.remove('selected'));
+        btnElement.classList.add('selected');
+        
+        document.querySelectorAll('.target-display').forEach(el => el.innerText = meters);
+    }
+
     function initializeRegattaDeck() {
-        // Shuffle the deck completely
         gameDeck = [...csvQuestionData].sort(() => Math.random() - 0.5);
         deckPointer = 0;
         
         metrics = { p1: 0, p2: 0 };
+        winStreaks = { p1: 0, p2: 0 };
         skipStates = { p1: false, p2: false };
         crabTimerStates = { p1: 0, p2: 0 };
         activePlayer = 1;
@@ -327,31 +402,72 @@
         
         updateStatsPanel();
         renderSceneGraphics();
-        nextTurnEngine();
+        triggerCountdownIntermission(true);
+    }
+
+    function triggerCountdownIntermission(isFirstStart = false) {
+        interactiveActive = false;
+        clearInterval(clockInterval);
+
+        const overlay = document.getElementById('intermission-overlay');
+        const title = document.getElementById('countdown-title');
+        const visual = document.getElementById('countdown-visual');
+        const subtext = document.getElementById('countdown-subtext');
+
+        overlay.style.display = "flex";
+
+        let name = (activePlayer === 1) ? "Pink Crew" : "White Crew";
+        let currentStreak = (activePlayer === 1) ? winStreaks.p1 : winStreaks.p2;
+
+        title.innerText = isFirstStart ? "Ready, Steady..." : `Next Up: ${name}`;
+        
+        // Show streak indicator on intermission screen if applicable
+        if (!isFirstStart && currentStreak >= 2) {
+            let nextBoost = (currentStreak - 1) * 5;
+            subtext.innerText = `🔥 On a ${currentStreak}x Streak! Next correct answer gets +${nextBoost}% Boost!`;
+        } else {
+            subtext.innerText = "";
+        }
+
+        let phases = ["3", "2", "1", "ROW!"];
+        let phaseIdx = 0;
+        visual.innerText = phases[phaseIdx];
+
+        let countdownInt = setInterval(() => {
+            phaseIdx++;
+            if (phaseIdx < phases.length) {
+                visual.innerText = phases[phaseIdx];
+                visual.style.animation = 'none';
+                visual.offsetHeight; 
+                visual.style.animation = 'pulsePop 0.4s ease-out';
+            } else {
+                clearInterval(countdownInt);
+                overlay.style.display = "none";
+                nextTurnEngine();
+            }
+        }, 800);
     }
 
     function nextTurnEngine() {
-        // Check if current player needs to skip because they caught a crab
         if (activePlayer === 1 && skipStates.p1) {
-            skipStates.p1 = false; // Reset skip
+            skipStates.p1 = false; 
             document.getElementById('feed-box').innerText = "🦀 Player 1 (Pink) caught a crab last turn! Skipping turn...";
             document.getElementById('feed-box').style.color = "#d9480f";
             activePlayer = 2;
-            setTimeout(nextTurnEngine, 2000);
+            setTimeout(() => { triggerCountdownIntermission(); }, 1500);
             return;
         }
         if (activePlayer === 2 && skipStates.p2) {
-            skipStates.p2 = false; // Reset skip
+            skipStates.p2 = false; 
             document.getElementById('feed-box').innerText = "🦀 Player 2 (White) caught a crab last turn! Skipping turn...";
             document.getElementById('feed-box').style.color = "#d9480f";
             activePlayer = 1;
-            setTimeout(nextTurnEngine, 2000);
+            setTimeout(() => { triggerCountdownIntermission(); }, 1500);
             return;
         }
 
         interactiveActive = true;
         
-        // Update Turn Badges
         const indicator = document.getElementById('turn-indicator');
         if (activePlayer === 1) {
             indicator.innerText = "🌸 PINK BOAT'S TURN";
@@ -363,25 +479,23 @@
             indicator.style.color = "#1a1b1e";
         }
 
-        // Get current item from shuffled array loop
         let item = gameDeck[deckPointer % gameDeck.length];
         document.getElementById('question-text').innerText = item.q;
 
-        // Populate options grid
         let box = document.getElementById('options-box');
         box.innerHTML = "";
         
-        item.a.forEach((choice, index) => {
-            let choiceNumber = index + 1;
+        let localizedChoices = item.a.map((choice, i) => ({ text: choice, originalIndex: i + 1 }));
+        localizedChoices.sort(() => Math.random() - 0.5);
+
+        localizedChoices.forEach(choiceObj => {
             let btn = document.createElement('button');
             btn.className = "option-btn";
-            btn.innerText = choice;
-            // Native mobile click delay workaround using onclick
-            btn.onclick = () => registerClickAnswer(choiceNumber, item.c);
+            btn.innerText = choiceObj.text;
+            btn.onclick = () => registerClickAnswer(choiceObj.originalIndex, item.c);
             box.appendChild(btn);
         });
 
-        // Start countdown timer
         timeSpent = 0;
         document.getElementById('timer-display').innerText = "⏱️ Time: 0.0s";
         clearInterval(clockInterval);
@@ -390,7 +504,6 @@
             timeSpent += 0.1;
             document.getElementById('timer-display').innerText = `⏱️ Time: ${timeSpent.toFixed(1)}s`;
             
-            // Critical 10 seconds SINK limit rule
             if (timeSpent >= 10.0) {
                 clearInterval(clockInterval);
                 interactiveActive = false;
@@ -405,30 +518,41 @@
         clearInterval(clockInterval);
 
         let currentLabel = (activePlayer === 1) ? 'p1' : 'p2';
-        let opponentLabel = (activePlayer === 1) ? 'p2' : 'p1';
         let currentBoatName = (activePlayer === 1) ? "Pink Boat" : "White Boat";
         let statusEl = document.getElementById('feed-box');
 
         if (selectedNum === correctNum) {
-            // Formula logic setup: 
-            // 1.0 second = 100 meters. 2.0 seconds = 50 meters. 
-            // Equation yields: distance = 100 / time.
-            let distanceGained = Math.round(100 / timeSpent);
+            winStreaks[currentLabel]++; // Increment valid streak count
             
-            // Limit logical caps to avoid dividing by close to zero errors
-            if (distanceGained > 150) distanceGained = 150; 
-            if (distanceGained < 1) distanceGained = 1;
+            // Base scaled distance logic
+            let baseDistance = Math.round(100 / timeSpent);
+            if (baseDistance > 150) baseDistance = 150; 
+            if (baseDistance < 1) baseDistance = 1;
 
-            metrics[currentLabel] += distanceGained;
-            if (metrics[currentLabel] > 2000) metrics[currentLabel] = 2000;
+            // Apply incremental speed boost multiplier starting on question 3 in a row
+            let bonusMultiplier = 1.0;
+            let boostNoticeText = "";
+            if (winStreaks[currentLabel] >= 3) {
+                // 3 streak = 5% boost (Multiplier 1.05)
+                // 4 streak = 10% boost (Multiplier 1.10) etc.
+                let addedPercentage = (winStreaks[currentLabel] - 2) * 5;
+                bonusMultiplier += (addedPercentage / 100);
+                boostNoticeText = ` (Includes +${addedPercentage}% 🔥 Streak Boost!)`;
+            }
 
-            statusEl.innerText = `✨ Correct in ${timeSpent.toFixed(2)}s! ${currentBoatName} surged forward ${distanceGained} meters!`;
+            let finalDistanceGained = Math.round(baseDistance * bonusMultiplier);
+            metrics[currentLabel] += finalDistanceGained;
+            
+            if (metrics[currentLabel] > raceTargetDistance) metrics[currentLabel] = raceTargetDistance;
+
+            statusEl.innerText = `✨ Correct in ${timeSpent.toFixed(2)}s! ${currentBoatName} surged forward ${finalDistanceGained} meters!${boostNoticeText}`;
             statusEl.style.color = "#2b8a3e";
         } else {
-            // Caught a crab logic trigger
+            // Reset streak to zero on error
+            winStreaks[currentLabel] = 0; 
             skipStates[currentLabel] = true; 
-            crabTimerStates[currentLabel] = 25; // Trigger animation render frames
-            statusEl.innerText = `🦀 Wrong! "${currentBoatName} has caught a crab!" Next turn skipped!`;
+            crabTimerStates[currentLabel] = 25; 
+            statusEl.innerText = `🦀 Wrong! "${currentBoatName} has caught a crab!" Streak broken & next turn skipped!`;
             statusEl.style.color = "#c92a2a";
         }
 
@@ -436,30 +560,26 @@
         updateStatsPanel();
         renderSceneGraphics();
 
-        // Check Winner state conditions
-        if (metrics.p1 >= 2000 || metrics.p2 >= 2000) {
+        if (metrics.p1 >= raceTargetDistance || metrics.p2 >= raceTargetDistance) {
             setTimeout(declareRegattaWinner, 1500);
             return;
         }
 
-        // Cycle active turn loop
         setTimeout(() => {
             activePlayer = (activePlayer === 1) ? 2 : 1;
-            nextTurnEngine();
+            triggerCountdownIntermission();
         }, 2200);
     }
 
     function triggerSunkCollapse() {
-        let loserName = (activePlayer === 1) ? "Pink Boat (Player 1)" : "White Boat (Player 2)";
         let winnerName = (activePlayer === 1) ? "White Boat (Player 2)" : "Pink Boat (Player 1)";
-        
-        alert(`🚨 TIMEOUT DETECTED!\n\nYour boat spent longer than 10 seconds processing parameters... Your boat has SUNK! 🌊🚢\n\n${winnerName} wins the regatta match automatically!`);
+        alert(`🚨 TIMEOUT DETECTED!\n\nYour boat spent longer than 10 seconds processing physics data... Your boat has SUNK! 🌊\n\n${winnerName} wins the regatta match automatically!`);
         resetToMainScreen();
     }
 
     function declareRegattaWinner() {
-        let finalTitle = (metrics.p1 >= 2000) ? "🌸 Pink Boat (Player 1)" : "⚪ White Boat (Player 2)";
-        alert(`🏁 FINISH LINE REACHED!\n\nCongratulations to ${finalTitle} for winning the Henley iGCSE Physics Grand Challenge Cup! 🏆🎓`);
+        let finalTitle = (metrics.p1 >= raceTargetDistance) ? "🌸 Pink Boat (Player 1)" : "⚪ White Boat (Player 2)";
+        alert(`🏁 FINISH LINE REACHED AT ${raceTargetDistance}m!\n\nCongratulations to ${finalTitle} for winning the Henley iGCSE Physics Challenge Cup! 🏆🏆`);
         resetToMainScreen();
     }
 
@@ -472,16 +592,18 @@
     function updateStatsPanel() {
         document.getElementById('dist-p1').innerText = metrics.p1;
         document.getElementById('dist-p2').innerText = metrics.p2;
+        
+        // Render current streak fire emoji inline if they have an active streak
+        document.getElementById('streak-p1').innerText = winStreaks.p1 >= 3 ? `🔥 ${winStreaks.p1} in a row!` : "";
+        document.getElementById('streak-p2').innerText = winStreaks.p2 >= 3 ? `🔥 ${winStreaks.p2} in a row!` : "";
     }
 
     function renderSceneGraphics() {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-        // 1. Draw River Finish line markers
         ctx.fillStyle = "rgba(255,255,255,0.3)";
         ctx.fillRect(0, canvas.height/2 - 2, canvas.width, 4);
 
-        // Checkered visual grid finish line at the far right
         let finishX = 820;
         ctx.fillStyle = "#fa5252";
         ctx.fillRect(finishX, 24, 12, canvas.height - 48);
@@ -489,19 +611,15 @@
         ctx.font = "bold 10px sans-serif";
         ctx.fillText("FINISH", finishX - 1, 126);
 
-        // 2. Render Cutesy Henley Spectators 👒👗
         crowdList.forEach(person => {
-            // Draw Straw Hat Brim
             ctx.fillStyle = "var(--straw-hat)";
             ctx.beginPath();
             ctx.arc(person.x, person.y, 8, 0, Math.PI * 2);
             ctx.fill();
 
-            // Hat Crown ribbon strip decoration
             ctx.fillStyle = person.flipColor ? "#e64980" : "#228be6";
             ctx.fillRect(person.x - 5, person.y - 3, 10, 3);
 
-            // Striped Blazer outlines
             ctx.fillStyle = "rgba(255,255,255,0.8)";
             let blazerY = (person.y < 50) ? person.y + 8 : person.y - 15;
             ctx.fillRect(person.x - 7, blazerY, 14, 7);
@@ -511,36 +629,29 @@
             ctx.fillRect(person.x + 3, blazerY, 3, 7);
         });
 
-        // 3. Draw Player Shells scaled linearly to the 2000m target mark
-        // Maximum map reach path is set from x=40 up to x=810
         let startPixelX = 40;
         let endPixelX = 740;
         let scaleRange = endPixelX - startPixelX;
 
-        let p1PixelX = startPixelX + ((metrics.p1 / 2000) * scaleRange);
-        let p2PixelX = startPixelX + ((metrics.p2 / 2000) * scaleRange);
+        // Scale positioning strictly based on the user-selected race target variable
+        let p1PixelX = startPixelX + ((metrics.p1 / raceTargetDistance) * scaleRange);
+        let p2PixelX = startPixelX + ((metrics.p2 / raceTargetDistance) * scaleRange);
 
-        // Draw Lane 1: Pink Boat
         drawRowingShell(p1PixelX, 70, "var(--regatta-pink)", "Pink Crew", crabTimerStates.p1 > 0);
-        // Draw Lane 2: White Boat
         drawRowingShell(p2PixelX, 170, "var(--regatta-white)", "White Crew", crabTimerStates.p2 > 0);
 
-        // Age out visual penalty frame filters
         if (crabTimerStates.p1 > 0) crabTimerStates.p1--;
         if (crabTimerStates.p2 > 0) crabTimerStates.p2--;
     }
 
     function drawRowingShell(x, y, color, title, isCrabbing) {
-        // Render Oar Spreads
         ctx.strokeStyle = "#e599f7";
         ctx.lineWidth = 3;
         ctx.beginPath();
         if (isCrabbing) {
-            // Draw messy broken oars if they caught a crab 🦀
             ctx.moveTo(x + 20, y); ctx.lineTo(x - 5, y - 10);
             ctx.moveTo(x + 35, y); ctx.lineTo(x + 50, y + 25);
         } else {
-            // Perfect synchronized rowing format
             ctx.moveTo(x + 20, y); ctx.lineTo(x + 5, y - 24);
             ctx.moveTo(x + 20, y); ctx.lineTo(x + 5, y + 24);
             ctx.moveTo(x + 45, y); ctx.lineTo(x + 30, y - 24);
@@ -548,7 +659,6 @@
         }
         ctx.stroke();
 
-        // Render Shell Hull Body
         ctx.fillStyle = color;
         ctx.strokeStyle = "#495057";
         ctx.lineWidth = 2;
@@ -556,21 +666,19 @@
         ctx.moveTo(x, y);
         ctx.lineTo(x + 15, y - 6);
         ctx.lineTo(x + 75, y - 5);
-        ctx.lineTo(x + 95, y); // Bow tip vector point
+        ctx.lineTo(x + 95, y); 
         ctx.lineTo(x + 75, y + 5);
         ctx.lineTo(x + 15, y + 6);
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
 
-        // Cute Little Rowers inside the shell boat structure
         ctx.fillStyle = "#212529";
         ctx.beginPath();
         ctx.arc(x + 30, y, 4, 0, Math.PI * 2);
         ctx.arc(x + 50, y, 4, 0, Math.PI * 2);
         ctx.fill();
 
-        // Text Tags & Warnings flags
         ctx.fillStyle = "#212529";
         ctx.font = "bold 11px sans-serif";
         if (isCrabbing) {
@@ -581,7 +689,6 @@
         }
     }
 
-    // Auto-refresh layout grid on structural canvas load
     window.onload = () => { renderSceneGraphics(); };
 </script>
 
