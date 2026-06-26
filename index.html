@@ -253,12 +253,11 @@
     </div>
 
     <div style="text-align: left; background: #f8f9fa; padding: 15px; border-radius: 12px; font-size: 13px; line-height: 1.5; border-left: 5px solid var(--regatta-pink); margin-bottom: 15px;">
-        <b>⚡ Aggressive Streaks & Calibrated Scaling:</b><br>
+        <b>⚡ Clean Turn Penalty Execution:</b><br>
         • Unique questions loaded per turn. 3-2-1 countdown switches between players.<br>
-        • <b>2.0s answer</b> = 100m | <b>4.0s answer</b> = 50m (smooth inverse scaling).<br>
-        • 🔥 <b>Aggressive Streak Boosts:</b> 3 in a row = <b>+10% Surge</b>, 4 in a row = <b>+15%</b>, 5 in a row = <b>+20%</b>!<br>
-        • ❌ <b>Wrong Answer:</b> "Catch a crab", break streak, and see a full-screen penalty overlay!<br>
-        • ⏰ <b>10s Threshold:</b> Boat <b>SINKS</b> and opponent instantly wins!
+        • <b>2.0s answer</b> = 100m | <b>4.0s answer</b> = 50m.<br>
+        • 🔥 <b>Ramping Streak Boosts:</b> 3 right = <b>+10%</b>, 4 right = <b>+15%</b>, 5 right = <b>+20%</b>!<br>
+        • ❌ <b>Wrong Answer:</b> "Catch a crab". The active question card will instantly vanish so crews can't play it by mistake! Turn is passed on.
     </div>
     
     <button class="menu-btn" onclick="initializeRegattaDeck()">Cast Off & Start Race! 🏁</button>
@@ -281,7 +280,7 @@
         <canvas id="regattaCanvas" width="900" height="240"></canvas>
     </div>
 
-    <div class="quiz-panel">
+    <div class="quiz-panel" id="quiz-panel-card">
         <div class="quiz-header">
             <div id="turn-indicator" class="turn-badge" style="background-color: var(--regatta-pink);">PINK BOAT'S TURN</div>
             <div id="timer-display" class="timer-badge">⏱️ Time: 0.0s</div>
@@ -413,7 +412,10 @@
         const title = document.getElementById('countdown-title');
         const visual = document.getElementById('countdown-visual');
         const subtext = document.getElementById('countdown-subtext');
+        const cardContainer = document.getElementById('quiz-panel-card');
 
+        // Force hide the question panel card immediately upon entering intermission phase
+        cardContainer.style.display = "none";
         overlay.style.display = "flex";
 
         // Check if the scheduled active player must forfeit their turn
@@ -421,15 +423,14 @@
             let crabbingTeam = (activePlayer === 1) ? "Pink Crew" : "White Crew";
             let rowingTeam = (activePlayer === 1) ? "White Crew" : "Pink Crew";
             
-            overlay.style.backgroundColor = "rgba(139, 38, 38, 0.96)"; // Dark dramatic red background
+            overlay.style.backgroundColor = "rgba(139, 38, 38, 0.96)"; // Dark penalty red background
             title.innerHTML = `🦀 ${crabbingTeam.toUpperCase()} CAUGHT A CRAB!`;
-            subtext.innerText = `Losing their turn! ${rowingTeam} takes over the oars.`;
+            subtext.innerText = `Skipping their turn entirely. ${rowingTeam} takes over the oars!`;
             
-            // Clear penalty immediately so it registers properly next loop
             if (activePlayer === 1) skipStates.p1 = false;
             else skipStates.p2 = false;
 
-            // Shift current controls to the active player
+            // Pass turn rights immediately over to the eligible crew
             activePlayer = (activePlayer === 1) ? 2 : 1;
 
             let penaltyTicks = ["3", "2", "1", "ROW!"];
@@ -448,20 +449,19 @@
                     overlay.style.display = "none";
                     nextTurnEngine();
                 }
-            }, 1000); // Slower pacing to let students process the turn skip
+            }, 1000); 
             return;
         }
 
-        // Standard turn presentation setup
+        // Regular transition configurations
         overlay.style.backgroundColor = "rgba(33, 37, 41, 0.95)"; 
         let name = (activePlayer === 1) ? "Pink Crew" : "White Crew";
         let currentStreak = (activePlayer === 1) ? winStreaks.p1 : winStreaks.p2;
 
         title.innerText = isFirstStart ? "Ready, Steady..." : `Next Up: ${name}`;
         
-        // Render aggressive multiplier progression stats
         if (!isFirstStart && currentStreak >= 2) {
-            let nextBoostPct = 10 + ((currentStreak - 2) * 5); // 2 streak means 3rd turn = +10%
+            let nextBoostPct = 10 + ((currentStreak - 2) * 5); 
             subtext.innerText = `🔥 On a ${currentStreak}x Streak! Next correct answer earns +${nextBoostPct}% Boost!`;
         } else {
             subtext.innerText = "Get Ready to Row!";
@@ -488,6 +488,9 @@
 
     function nextTurnEngine() {
         interactiveActive = true;
+        
+        // Re-display the question card cleanly now that intermission countdown concludes
+        document.getElementById('quiz-panel-card').style.display = "block";
         
         const indicator = document.getElementById('turn-indicator');
         if (activePlayer === 1) {
@@ -545,14 +548,12 @@
         if (selectedNum === correctNum) {
             winStreaks[currentLabel]++; 
             
-            // Formula calibrated: 2.0 seconds = 100 meters, 4.0 seconds = 50 meters.
-            // Inverse scaling model: distance = 200 / timeSpent
+            // Scaled metrics formula layout: 2.0s = 100 meters, 4.0s = 50 meters
             let baseDistance = Math.round(200 / timeSpent);
-            if (baseDistance > 250) baseDistance = 250; // Performance ceiling safety
+            if (baseDistance > 250) baseDistance = 250; 
             if (baseDistance < 1) baseDistance = 1;
 
-            // Aggressive Speed Boost Configuration: 
-            // 3rd valid answer = +10%, 4th = +15%, 5th = +20%
+            // Ramping Streak System configuration
             let bonusMultiplier = 1.0;
             let boostNoticeText = "";
             if (winStreaks[currentLabel] >= 3) {
@@ -569,9 +570,9 @@
             statusEl.innerText = `✨ Correct in ${timeSpent.toFixed(2)}s! ${currentBoatName} surged forward ${finalDistanceGained} meters!${boostNoticeText}`;
             statusEl.style.color = "#2b8a3e";
         } else {
-            winStreaks[currentLabel] = 0; // Destroy consecutive streak data
+            winStreaks[currentLabel] = 0; 
             skipStates[currentLabel] = true; 
-            crabTimerStates[currentLabel] = 30; // Triggers animated boat vector visual sequence
+            crabTimerStates[currentLabel] = 30; 
             statusEl.innerText = `🦀 Wrong! "${currentBoatName} caught a crab!" Streak broken. Turn penalty initialized!`;
             statusEl.style.color = "#c92a2a";
         }
