@@ -98,7 +98,7 @@
             display: none;
             position: absolute;
             top: 0; left: 0; right: 0; bottom: 0;
-            background: rgba(33, 37, 41, 0.94);
+            background: rgba(33, 37, 41, 0.95);
             z-index: 100;
             border-radius: 16px;
             flex-direction: column;
@@ -106,6 +106,7 @@
             justify-content: center;
             color: white;
             text-align: center;
+            transition: background 0.3s ease;
         }
 
         .countdown-num {
@@ -252,11 +253,11 @@
     </div>
 
     <div style="text-align: left; background: #f8f9fa; padding: 15px; border-radius: 12px; font-size: 13px; line-height: 1.5; border-left: 5px solid var(--regatta-pink); margin-bottom: 15px;">
-        <b>⚡ Race Dynamics & Streaks:</b><br>
+        <b>⚡ Aggressive Streaks & Calibrated Scaling:</b><br>
         • Unique questions loaded per turn. 3-2-1 countdown switches between players.<br>
-        • <b>1.0s answer</b> = 100m | <b>2.0s answer</b> = 50m (scales dynamically).<br>
-        • 🔥 <b>Streak Bonus:</b> Get 3 correct answers in a row for a <b>+5% speed boost</b>, 4 in a row for <b>+10%</b>, etc.<br>
-        • ❌ <b>Wrong Answer:</b> "Catch a crab", lose your streak, and skip a turn!<br>
+        • <b>2.0s answer</b> = 100m | <b>4.0s answer</b> = 50m (smooth inverse scaling).<br>
+        • 🔥 <b>Aggressive Streak Boosts:</b> 3 in a row = <b>+10% Surge</b>, 4 in a row = <b>+15%</b>, 5 in a row = <b>+20%</b>!<br>
+        • ❌ <b>Wrong Answer:</b> "Catch a crab", break streak, and see a full-screen penalty overlay!<br>
         • ⏰ <b>10s Threshold:</b> Boat <b>SINKS</b> and opponent instantly wins!
     </div>
     
@@ -360,7 +361,7 @@
     
     let raceTargetDistance = 2000;
     let metrics = { p1: 0, p2: 0 };
-    let winStreaks = { p1: 0, p2: 0 }; // Continuous answer streaks tracker
+    let winStreaks = { p1: 0, p2: 0 }; 
     
     let activePlayer = 1; 
     let skipStates = { p1: false, p2: false };
@@ -383,7 +384,6 @@
         raceTargetDistance = meters;
         document.querySelectorAll('.dist-btn').forEach(b => b.classList.remove('selected'));
         btnElement.classList.add('selected');
-        
         document.querySelectorAll('.target-display').forEach(el => el.innerText = meters);
     }
 
@@ -416,17 +416,55 @@
 
         overlay.style.display = "flex";
 
+        // Check if the scheduled active player must forfeit their turn
+        if (!isFirstStart && ((activePlayer === 1 && skipStates.p1) || (activePlayer === 2 && skipStates.p2))) {
+            let crabbingTeam = (activePlayer === 1) ? "Pink Crew" : "White Crew";
+            let rowingTeam = (activePlayer === 1) ? "White Crew" : "Pink Crew";
+            
+            overlay.style.backgroundColor = "rgba(139, 38, 38, 0.96)"; // Dark dramatic red background
+            title.innerHTML = `🦀 ${crabbingTeam.toUpperCase()} CAUGHT A CRAB!`;
+            subtext.innerText = `Losing their turn! ${rowingTeam} takes over the oars.`;
+            
+            // Clear penalty immediately so it registers properly next loop
+            if (activePlayer === 1) skipStates.p1 = false;
+            else skipStates.p2 = false;
+
+            // Shift current controls to the active player
+            activePlayer = (activePlayer === 1) ? 2 : 1;
+
+            let penaltyTicks = ["3", "2", "1", "ROW!"];
+            let idx = 0;
+            visual.innerText = penaltyTicks[idx];
+
+            let penaltyInt = setInterval(() => {
+                idx++;
+                if (idx < penaltyTicks.length) {
+                    visual.innerText = penaltyTicks[idx];
+                    visual.style.animation = 'none';
+                    visual.offsetHeight; 
+                    visual.style.animation = 'pulsePop 0.4s ease-out';
+                } else {
+                    clearInterval(penaltyInt);
+                    overlay.style.display = "none";
+                    nextTurnEngine();
+                }
+            }, 1000); // Slower pacing to let students process the turn skip
+            return;
+        }
+
+        // Standard turn presentation setup
+        overlay.style.backgroundColor = "rgba(33, 37, 41, 0.95)"; 
         let name = (activePlayer === 1) ? "Pink Crew" : "White Crew";
         let currentStreak = (activePlayer === 1) ? winStreaks.p1 : winStreaks.p2;
 
         title.innerText = isFirstStart ? "Ready, Steady..." : `Next Up: ${name}`;
         
-        // Show streak indicator on intermission screen if applicable
+        // Render aggressive multiplier progression stats
         if (!isFirstStart && currentStreak >= 2) {
-            let nextBoost = (currentStreak - 1) * 5;
-            subtext.innerText = `🔥 On a ${currentStreak}x Streak! Next correct answer gets +${nextBoost}% Boost!`;
+            let nextBoostPct = 10 + ((currentStreak - 2) * 5); // 2 streak means 3rd turn = +10%
+            subtext.innerText = `🔥 On a ${currentStreak}x Streak! Next correct answer earns +${nextBoostPct}% Boost!`;
         } else {
-            subtext.innerText = "";
+            subtext.innerText = "Get Ready to Row!";
         }
 
         let phases = ["3", "2", "1", "ROW!"];
@@ -449,23 +487,6 @@
     }
 
     function nextTurnEngine() {
-        if (activePlayer === 1 && skipStates.p1) {
-            skipStates.p1 = false; 
-            document.getElementById('feed-box').innerText = "🦀 Player 1 (Pink) caught a crab last turn! Skipping turn...";
-            document.getElementById('feed-box').style.color = "#d9480f";
-            activePlayer = 2;
-            setTimeout(() => { triggerCountdownIntermission(); }, 1500);
-            return;
-        }
-        if (activePlayer === 2 && skipStates.p2) {
-            skipStates.p2 = false; 
-            document.getElementById('feed-box').innerText = "🦀 Player 2 (White) caught a crab last turn! Skipping turn...";
-            document.getElementById('feed-box').style.color = "#d9480f";
-            activePlayer = 1;
-            setTimeout(() => { triggerCountdownIntermission(); }, 1500);
-            return;
-        }
-
         interactiveActive = true;
         
         const indicator = document.getElementById('turn-indicator');
@@ -522,22 +543,22 @@
         let statusEl = document.getElementById('feed-box');
 
         if (selectedNum === correctNum) {
-            winStreaks[currentLabel]++; // Increment valid streak count
+            winStreaks[currentLabel]++; 
             
-            // Base scaled distance logic
-            let baseDistance = Math.round(100 / timeSpent);
-            if (baseDistance > 150) baseDistance = 150; 
+            // Formula calibrated: 2.0 seconds = 100 meters, 4.0 seconds = 50 meters.
+            // Inverse scaling model: distance = 200 / timeSpent
+            let baseDistance = Math.round(200 / timeSpent);
+            if (baseDistance > 250) baseDistance = 250; // Performance ceiling safety
             if (baseDistance < 1) baseDistance = 1;
 
-            // Apply incremental speed boost multiplier starting on question 3 in a row
+            // Aggressive Speed Boost Configuration: 
+            // 3rd valid answer = +10%, 4th = +15%, 5th = +20%
             let bonusMultiplier = 1.0;
             let boostNoticeText = "";
             if (winStreaks[currentLabel] >= 3) {
-                // 3 streak = 5% boost (Multiplier 1.05)
-                // 4 streak = 10% boost (Multiplier 1.10) etc.
-                let addedPercentage = (winStreaks[currentLabel] - 2) * 5;
+                let addedPercentage = 10 + ((winStreaks[currentLabel] - 3) * 5);
                 bonusMultiplier += (addedPercentage / 100);
-                boostNoticeText = ` (Includes +${addedPercentage}% 🔥 Streak Boost!)`;
+                boostNoticeText = ` (Includes +${addedPercentage}% 🔥 Streak Bonus!)`;
             }
 
             let finalDistanceGained = Math.round(baseDistance * bonusMultiplier);
@@ -548,11 +569,10 @@
             statusEl.innerText = `✨ Correct in ${timeSpent.toFixed(2)}s! ${currentBoatName} surged forward ${finalDistanceGained} meters!${boostNoticeText}`;
             statusEl.style.color = "#2b8a3e";
         } else {
-            // Reset streak to zero on error
-            winStreaks[currentLabel] = 0; 
+            winStreaks[currentLabel] = 0; // Destroy consecutive streak data
             skipStates[currentLabel] = true; 
-            crabTimerStates[currentLabel] = 25; 
-            statusEl.innerText = `🦀 Wrong! "${currentBoatName} has caught a crab!" Streak broken & next turn skipped!`;
+            crabTimerStates[currentLabel] = 30; // Triggers animated boat vector visual sequence
+            statusEl.innerText = `🦀 Wrong! "${currentBoatName} caught a crab!" Streak broken. Turn penalty initialized!`;
             statusEl.style.color = "#c92a2a";
         }
 
@@ -573,7 +593,7 @@
 
     function triggerSunkCollapse() {
         let winnerName = (activePlayer === 1) ? "White Boat (Player 2)" : "Pink Boat (Player 1)";
-        alert(`🚨 TIMEOUT DETECTED!\n\nYour boat spent longer than 10 seconds processing physics data... Your boat has SUNK! 🌊\n\n${winnerName} wins the regatta match automatically!`);
+        alert(`🚨 TIMEOUT DETECTED!\n\nYour boat spent longer than 10 seconds analyzing options... Your boat has SUNK! 🌊\n\n${winnerName} wins the regatta match automatically!`);
         resetToMainScreen();
     }
 
@@ -583,17 +603,10 @@
         resetToMainScreen();
     }
 
-    function resetToMainScreen() {
-        document.getElementById('setup-menu').style.display = "block";
-        document.getElementById('game-arena').style.display = "none";
-        clearInterval(clockInterval);
-    }
-
     function updateStatsPanel() {
         document.getElementById('dist-p1').innerText = metrics.p1;
         document.getElementById('dist-p2').innerText = metrics.p2;
         
-        // Render current streak fire emoji inline if they have an active streak
         document.getElementById('streak-p1').innerText = winStreaks.p1 >= 3 ? `🔥 ${winStreaks.p1} in a row!` : "";
         document.getElementById('streak-p2').innerText = winStreaks.p2 >= 3 ? `🔥 ${winStreaks.p2} in a row!` : "";
     }
@@ -633,7 +646,6 @@
         let endPixelX = 740;
         let scaleRange = endPixelX - startPixelX;
 
-        // Scale positioning strictly based on the user-selected race target variable
         let p1PixelX = startPixelX + ((metrics.p1 / raceTargetDistance) * scaleRange);
         let p2PixelX = startPixelX + ((metrics.p2 / raceTargetDistance) * scaleRange);
 
@@ -687,6 +699,12 @@
         } else {
             ctx.fillText(title, x, y - 12);
         }
+    }
+
+    function resetToMainScreen() {
+        document.getElementById('setup-menu').style.display = "block";
+        document.getElementById('game-arena').style.display = "none";
+        clearInterval(clockInterval);
     }
 
     window.onload = () => { renderSceneGraphics(); };
